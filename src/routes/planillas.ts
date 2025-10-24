@@ -48,7 +48,61 @@ export default async function planillasRoutes(fastify: FastifyInstance) {
       };
     }
   );
+
+  fastify.get("/planillas/:id", async (request, reply) => {
+    const { id } = request.params as { id: string };
+
+    const planilla = await prisma.planilla_novedades.findUnique({
+      where: { id_planilla: Number(id) },
+      select: {
+        id_planilla: true,
+        anio: true,
+        mes: true,
+        estado: true,
+        fecha_envio: true,
+        datos: true,
+        escuela: {
+          select: {
+            id_escuela: true,
+            nombre: true,
+            cue: true,
+            categoria: {
+              select: { descripcion: true },
+            },
+            zona: {
+              select: { descripcion: true },
+            },
+          },
+        },
+        usuario: {
+          select: {
+            id_usuario: true,
+            username: true,
+            persona: {
+              select: {
+                id_persona: true,
+                nombre: true,
+                apellido: true,
+                mail: true,
+              },
+            },
+            rol: { select: { codigo: true } },
+          },
+        },
+      },
+    });
+
+    if (!planilla) {
+      reply.status(404);
+      return { message: "Planilla no encontrada" };
+    }
+
+    return reply.send({
+      data: planilla,
+    });
+  });
 }
+
 const listQuerySchema = {
   type: "object",
   properties: {
